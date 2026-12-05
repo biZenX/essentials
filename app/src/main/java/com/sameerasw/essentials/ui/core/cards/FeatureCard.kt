@@ -390,7 +390,9 @@ fun FeatureCard(
                     text = resolvedTitle,
                     color = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.weight(1f, fill = false),
-                    maxLines = 1,
+                    // Two lines so feature names are not cut off in narrow list panes and
+                    // in locales where the translated title is longer than the English one.
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
                 if (isBeta) {
