@@ -363,18 +363,20 @@
             android:theme="@style/Theme.Essentials" />
 
 
+        <!--
+            Intentionally not exported: this activity renders web content taken from an
+            intent extra, so only Essentials itself should be able to launch it. Bubbles and
+            dynamic shortcuts can still start unexported activities, because the shortcut
+            intent is launched with the publisher app's own permissions
+            (see ShortcutInfo.Builder#setIntent).
+        -->
         <activity
             android:name=".ui.activities.BubbleWebActivity"
             android:allowEmbedded="true"
             android:documentLaunchMode="always"
-            android:exported="true"
+            android:exported="false"
             android:resizeableActivity="true"
-            android:theme="@style/Theme.Essentials">
-            <intent-filter>
-                <action android:name="android.intent.action.VIEW" />
-                <category android:name="android.intent.category.DEFAULT" />
-            </intent-filter>
-        </activity>
+            android:theme="@style/Theme.Essentials" />
 
         <activity
             android:name=".ui.activities.ModeEditorActivity"
