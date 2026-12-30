@@ -14,6 +14,9 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.os.IBinder
 import android.os.RemoteException
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
 import moe.shizuku.server.IShizukuService
 import rikka.shizuku.Shizuku
 import rikka.shizuku.ShizukuProvider
@@ -136,13 +139,35 @@ object ShizukuUtils {
         }
     }
 
+    private const val COMMAND_TIMEOUT_SECONDS = 15L
+    private val commandWatchdog =
+        Executors.newSingleThreadScheduledExecutor { r ->
+            Thread(r, "shizuku-cmd-watchdog").apply { isDaemon = true }
+        }
+
     fun runCommand(command: String): Boolean {
         if (!hasPermission() || !isBinderAlive) return false
 
         val service = IShizukuService.Stub.asInterface(binder) ?: return false
         return try {
-            val process = service.newProcess(arrayOf("sh", "-c", command), null, "/")
-            process?.waitFor() == 0
+            val process = service.newProcess(arrayOf("sh", "-c", command), null, "/") ?: return false
+            val timedOut = AtomicBoolean(false)
+            val task =
+                commandWatchdog.schedule(
+                    {
+                        timedOut.set(true)
+                        runCatching { process.destroy() }
+                    },
+                    COMMAND_TIMEOUT_SECONDS,
+                    TimeUnit.SECONDS,
+                )
+            try {
+                val exitCode = process.waitFor()
+                !timedOut.get() && exitCode == 0
+            } finally {
+                task.cancel(false)
+                runCatching { process.destroy() }
+            }
         } catch (
             @Suppress("UNUSED_PARAMETER") e: Exception,
         ) {

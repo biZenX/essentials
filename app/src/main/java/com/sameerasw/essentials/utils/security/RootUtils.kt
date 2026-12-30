@@ -76,16 +76,24 @@ object RootUtils {
         return result
     }
 
+    private const val COMMAND_TIMEOUT_SECONDS = 15L
+
     fun runCommand(command: String): Boolean {
         var process: Process? = null
         var os: DataOutputStream? = null
         return try {
             process = Runtime.getRuntime().exec("su")
             os = DataOutputStream(process.outputStream)
-            os.writeBytes("$command\n")
-            os.writeBytes("exit\n")
+            os.write("$command\n".toByteArray(Charsets.UTF_8))
+            os.write("exit\n".toByteArray(Charsets.UTF_8))
             os.flush()
-            process.waitFor() == 0
+            val finished = process.waitFor(COMMAND_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+            if (!finished) {
+                process.destroyForcibly()
+                false
+            } else {
+                process.exitValue() == 0
+            }
         } catch (
             @Suppress("UNUSED_PARAMETER") e: IOException,
         ) {
