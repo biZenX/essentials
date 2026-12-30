@@ -1741,13 +1741,11 @@ class MainViewModel : ViewModel() {
                             context.contentResolver,
                             Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES,
                         ) ?: ""
+                    val serviceComponent = ComponentName(context, ScreenOffAccessibilityService::class.java)
                     val newServices =
                         if (enabledServices.isEmpty()) {
                             serviceName
-                        } else if (!enabledServices.contains(
-                                serviceName,
-                            )
-                        ) {
+                        } else if (!PermissionUtils.isComponentListed(enabledServices, serviceComponent)) {
                             "$enabledServices:$serviceName"
                         } else {
                             enabledServices

@@ -72,19 +72,23 @@ object PermissionUtils {
         return enabledServices?.contains(serviceName) == true
     }
 
+    fun isComponentListed(enabledServices: String?, target: ComponentName): Boolean {
+        if (enabledServices.isNullOrBlank()) return false
+        return enabledServices.split(':').any { entry ->
+            ComponentName.unflattenFromString(entry.trim()) == target
+        }
+    }
+
     fun isShortcutSlotTakenBySplitScreenGesture(context: Context, slot: Int): Boolean {
-        val targets =
-            Settings.Secure.getString(context.contentResolver, "accessibility_gesture_targets")
-                ?.split(':')
-                .orEmpty()
+        val rawTargets = Settings.Secure.getString(context.contentResolver, "accessibility_gesture_targets")
         val slotClass =
             when (slot) {
                 1 -> com.sameerasw.essentials.services.AccessibilityShortcutService1::class.java
                 2 -> com.sameerasw.essentials.services.AccessibilityShortcutService2::class.java
                 else -> com.sameerasw.essentials.services.AccessibilityShortcutService3::class.java
             }
-        val split = ComponentName(context, com.sameerasw.essentials.services.SplitScreenShortcutService::class.java).flattenToString()
-        return split in targets && ComponentName(context, slotClass).flattenToString() in targets
+        return isComponentListed(rawTargets, ComponentName(context, com.sameerasw.essentials.services.SplitScreenShortcutService::class.java)) &&
+            isComponentListed(rawTargets, ComponentName(context, slotClass))
     }
 
     /**
@@ -111,7 +115,7 @@ object PermissionUtils {
                     "enabled_notification_listeners",
                 ) ?: return false
             val componentName = ComponentName(context, NotificationListener::class.java)
-            enabledServices.contains(componentName.flattenToString())
+            isComponentListed(enabledServices, componentName)
         } catch (_: Exception) {
             false
         }
